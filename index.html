@@ -9,7 +9,11 @@
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script
+        src="https://unpkg.com/lucide@latest"
+        onload="if (window.lucide) window.lucide.createIcons();"
+        onerror="this.onerror=null; this.src='https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js';">
+    </script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -74,13 +78,13 @@
 
             <!-- Khu vực nút hành động bên phải -->
             <div class="flex items-center gap-2 shrink-0">
-                <!-- Nút trạng thái & Cài đặt Firebase -->
-                <button type="button" id="firebaseStatusBtn" onclick="openFirebaseModal()" title="Cài đặt kết nối Firebase cá nhân"
-                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+                <!-- Trạng thái kết nối Firebase (cấu hình cố định trong mã nguồn) -->
+                <div id="firebaseStatusIndicator" title="Trạng thái đồng bộ Firebase"
+                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold">
                     <span id="firebaseStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
                     <i data-lucide="database" class="w-3.5 h-3.5 text-amber-500"></i>
-                    <span id="firebaseStatusText" class="hidden sm:inline">Lưu cục bộ</span>
-                </button>
+                    <span id="firebaseStatusText" class="hidden sm:inline">Đang kết nối...</span>
+                </div>
 
                 <!-- Nút thêm lịch nhanh trên Mobile -->
                 <button type="button" onclick="openBookingModal()"
@@ -384,92 +388,6 @@
         </div>
     </div>
 
-    <!-- Modal Cài Đặt Kết Nối Firebase Cá Nhân -->
-    <div id="firebaseModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-5">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center">
-                        <i data-lucide="flame" class="w-4 h-4"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-base text-slate-900">Kết Nối Firebase Database</h3>
-                        <p class="text-[11px] text-slate-500">Đồng bộ lịch hẹn thời gian thực trên nhiều thiết bị</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeFirebaseModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <!-- Trạng thái kết nối hiện tại -->
-            <div id="firebaseModalBanner" class="my-3.5 p-3 rounded-xl border bg-slate-50 border-slate-200 text-xs text-slate-700 flex items-center justify-between gap-2">
-                <span id="firebaseModalBannerText">Đang chạy chế độ lưu cục bộ (chưa kết nối Firebase).</span>
-                <button type="button" id="btnDisconnectFirebase" onclick="disconnectFirebase()" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 font-semibold transition">
-                    Ngắt kết nối
-                </button>
-            </div>
-
-            <!-- Hướng dẫn nhanh -->
-            <div class="mb-3.5 p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs text-indigo-950 space-y-1">
-                <div class="font-semibold flex items-center gap-1.5 text-indigo-800">
-                    <i data-lucide="info" class="w-3.5 h-3.5"></i>
-                    <span>Hướng dẫn lấy cấu hình nhanh:</span>
-                </div>
-                <ol class="list-decimal list-inside space-y-0.5 text-[11px] text-indigo-900/90">
-                    <li>Vào <strong>Firebase Console</strong> → chọn Project của bạn → <strong>Project Settings</strong> (biểu tượng bánh răng).</li>
-                    <li>Cuộn xuống mục <strong>Your apps</strong> (chọn Web app) và copy toàn bộ đoạn <code class="bg-white px-1 rounded">const firebaseConfig = { ... };</code>.</li>
-                    <li>Dán trực tiếp vào ô bên dưới và chọn loại Database bạn đã bật (<strong>Firestore</strong> hoặc <strong>Realtime Database</strong>).</li>
-                </ol>
-            </div>
-
-            <form onsubmit="handleSaveFirebaseConfig(event)" class="space-y-3.5">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Loại cơ sở dữ liệu Firebase</label>
-                    <select id="firebaseDbType" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-white">
-                        <option value="firestore">Cloud Firestore (Collection: lash_bookings)</option>
-                        <option value="rtdb">Realtime Database (Node: /lash_bookings)</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">
-                        Dán đoạn mã Firebase Config (JSON hoặc JS Object) *
-                    </label>
-                    <textarea id="firebaseConfigInput" rows="6" required
-                        placeholder='const firebaseConfig = {
-  apiKey: "AIzaSy...",
-  authDomain: "your-app.firebaseapp.com",
-  databaseURL: "https://your-app-default-rtdb.firebaseio.com",
-  projectId: "your-app",
-  storageBucket: "your-app.appspot.com",
-  messagingSenderId: "123456789",
-  appId: "1:123456789:web:abcdef"
-};'
-                        class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-slate-50/50"></textarea>
-                </div>
-
-                <div class="flex items-center justify-between pt-1">
-                    <button type="button" onclick="syncLocalToFirebase()" id="btnPushLocal"
-                        class="hidden text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline">
-                        Đẩy dữ liệu máy hiện tại lên Firebase
-                    </button>
-                    <div class="flex items-center gap-2 ml-auto">
-                        <button type="button" onclick="closeFirebaseModal()"
-                            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-semibold transition">
-                            Đóng
-                        </button>
-                        <button type="submit" id="btnConnectFirebase"
-                            class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold shadow-md shadow-amber-200 transition flex items-center gap-1.5">
-                            <i data-lucide="plug-zap" class="w-4 h-4"></i>
-                            <span>Kết Nối & Đồng Bộ</span>
-                        </button>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <script type="module">
         import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
         import {
@@ -486,7 +404,19 @@
         const START_HOUR = 8;   // 08:00 sáng
         const END_HOUR = 21;    // 21:00 tối
         const STORAGE_KEY = 'lash_studio_bookings_v1';
-        const FB_CONFIG_STORAGE_KEY = 'lash_studio_firebase_config_v1';
+
+        // Firebase project của bạn. Cấu hình Web có thể đặt ở frontend;
+        // quyền đọc/ghi phải được bảo vệ bằng Firebase Security Rules.
+        const firebaseConfig = {
+            apiKey: "AIzaSyBrW_MvJVfLXv8zQY9jfCOa_egRZRmIW5A",
+            authDomain: "plan-6db49.firebaseapp.com",
+            projectId: "plan-6db49",
+            storageBucket: "plan-6db49.firebasestorage.app",
+            messagingSenderId: "815618976554",
+            appId: "1:815618976554:web:8213ea84027b9c9ffb8c53",
+            measurementId: "G-PSPN9BHY5Q"
+        };
+        const FIREBASE_DB_TYPE = 'firestore'; // Project config hiện tại chưa có databaseURL cho Realtime Database.
 
         let currentDate = getTodayStr();
         let bookings = loadBookingsFromStorage();
@@ -498,8 +428,7 @@
             app: null,
             firestoreDb: null,
             rtdb: null,
-            unsubscribe: null,
-            configRaw: ''
+            unsubscribe: null
         };
 
         // Khởi tạo giao diện khi trang tải xong
@@ -513,7 +442,7 @@
             renderAll();
             updateAvailabilityPreview('desktop');
 
-            // Tự động khôi phục kết nối Firebase nếu người dùng đã lưu cấu hình trước đó
+            // Kết nối trực tiếp bằng cấu hình Firebase cố định trong mã nguồn
             restoreSavedFirebaseConnection();
 
             if (window.lucide) {
@@ -548,31 +477,8 @@
         // ==========================================
         // KẾT NỐI & ĐỒNG BỘ FIREBASE CÁ NHÂN
         // ==========================================
-        function parseUserFirebaseConfig(rawText) {
-            let cleaned = rawText.trim();
-            // Bóc tách phần nội dung bên trong { ... } nếu người dùng dán cả đoạn "const firebaseConfig = { ... };"
-            const firstBrace = cleaned.indexOf('{');
-            const lastBrace = cleaned.lastIndexOf('}');
-            if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-                cleaned = cleaned.slice(firstBrace, lastBrace + 1);
-            }
-
-            // Chuyển đổi JS Object literal (key không có ngoặc kép, dấu phẩy thừa) thành JSON chuẩn
-            const jsonified = cleaned
-                .replace(/\/\/.*$/gm, '') // Xóa comment 1 dòng
-                .replace(/\/\*[\s\S]*?\*\//g, '') // Xóa comment nhiều dòng
-                .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":') // Thêm ngoặc kép cho key
-                .replace(/'/g, '"') // Đổi nháy đơn thành nháy kép
-                .replace(/,\s*([}\]])/g, '$1'); // Xóa dấu phẩy thừa cuối object
-
-            const parsed = JSON.parse(jsonified);
-            if (!parsed || !parsed.apiKey || !parsed.projectId) {
-                throw new Error('Thiếu trường bắt buộc (apiKey hoặc projectId) trong Firebase Config.');
-            }
-            return parsed;
-        }
-
-        async function connectToFirebase(configObj, dbType, rawInputStr, isSilent = false) {
+        async function connectToFirebase(configObj, isSilent = true) {
+            const dbType = FIREBASE_DB_TYPE;
             try {
                 // Dọn dẹp kết nối cũ nếu có
                 await cleanupFirebaseInstance();
@@ -582,7 +488,6 @@
 
                 fbState.app = app;
                 fbState.dbType = dbType;
-                fbState.configRaw = rawInputStr;
 
                 if (dbType === 'firestore') {
                     const db = getFirestore(app);
@@ -634,11 +539,6 @@
                 }
 
                 fbState.connected = true;
-                localStorage.setItem(FB_CONFIG_STORAGE_KEY, JSON.stringify({
-                    dbType,
-                    raw: rawInputStr
-                }));
-
                 updateFirebaseUIStatus(true);
                 if (!isSilent) {
                     showToast(`Đã kết nối thành công với Firebase (${dbType === 'firestore' ? 'Firestore' : 'Realtime DB'})!`, 'success');
@@ -668,105 +568,23 @@
         }
 
         function restoreSavedFirebaseConnection() {
-            try {
-                const saved = localStorage.getItem(FB_CONFIG_STORAGE_KEY);
-                if (!saved) return;
-                const { dbType, raw } = JSON.parse(saved);
-                if (raw) {
-                    const configObj = parseUserFirebaseConfig(raw);
-                    document.getElementById('firebaseConfigInput').value = raw;
-                    document.getElementById('firebaseDbType').value = dbType || 'firestore';
-                    connectToFirebase(configObj, dbType || 'firestore', raw, true);
-                }
-            } catch (err) {
-                console.warn('Không thể tự động khôi phục Firebase config:', err);
-            }
+            connectToFirebase(firebaseConfig, true);
         }
 
         function updateFirebaseUIStatus(isConnected, customLabel = '') {
             const dot = document.getElementById('firebaseStatusDot');
             const text = document.getElementById('firebaseStatusText');
-            const banner = document.getElementById('firebaseModalBanner');
-            const bannerText = document.getElementById('firebaseModalBannerText');
-            const btnDisconnect = document.getElementById('btnDisconnectFirebase');
-            const btnPushLocal = document.getElementById('btnPushLocal');
+            const indicator = document.getElementById('firebaseStatusIndicator');
 
             if (isConnected) {
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-                if (text) text.textContent = fbState.dbType === 'firestore' ? 'Firestore Live' : 'Realtime DB Live';
-                if (banner) banner.className = 'my-3.5 p-3 rounded-xl border bg-emerald-50 border-emerald-200 text-xs text-emerald-800 flex items-center justify-between gap-2';
-                if (bannerText) bannerText.innerHTML = `<strong>Đang đồng bộ trực tiếp</strong> qua ${fbState.dbType === 'firestore' ? 'Cloud Firestore' : 'Realtime Database'}.`;
-                if (btnDisconnect) btnDisconnect.classList.remove('hidden');
-                if (btnPushLocal) btnPushLocal.classList.remove('hidden');
+                if (text) text.textContent = 'Firebase Live';
+                if (indicator) indicator.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold';
             } else {
-                if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400';
-                if (text) text.textContent = customLabel || 'Lưu cục bộ';
-                if (banner) banner.className = 'my-3.5 p-3 rounded-xl border bg-slate-50 border-slate-200 text-xs text-slate-700 flex items-center justify-between gap-2';
-                if (bannerText) bannerText.textContent = 'Đang chạy chế độ lưu cục bộ trên trình duyệt (chưa kết nối Firebase).';
-                if (btnDisconnect) btnDisconnect.classList.add('hidden');
-                if (btnPushLocal) btnPushLocal.classList.add('hidden');
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+                if (text) text.textContent = customLabel || 'Mất kết nối';
+                if (indicator) indicator.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold';
             }
-        }
-
-        async function handleSaveFirebaseConfig(e) {
-            e.preventDefault();
-            const rawInput = document.getElementById('firebaseConfigInput').value;
-            const dbType = document.getElementById('firebaseDbType').value;
-
-            try {
-                const configObj = parseUserFirebaseConfig(rawInput);
-                await connectToFirebase(configObj, dbType, rawInput, false);
-                closeFirebaseModal();
-            } catch (err) {
-                showToast('Cấu hình không hợp lệ: ' + err.message, 'error');
-            }
-        }
-
-        async function disconnectFirebase() {
-            await cleanupFirebaseInstance();
-            localStorage.removeItem(FB_CONFIG_STORAGE_KEY);
-            updateFirebaseUIStatus(false);
-            showToast('Đã ngắt kết nối Firebase, chuyển về lưu cục bộ.', 'info');
-        }
-
-        async function syncLocalToFirebase() {
-            if (!fbState.connected) return;
-            const localData = loadBookingsFromStorage();
-            if (localData.length === 0) {
-                showToast('Không có dữ liệu cục bộ để đẩy lên.', 'info');
-                return;
-            }
-            try {
-                if (fbState.dbType === 'firestore') {
-                    const batch = writeBatch(fbState.firestoreDb);
-                    localData.forEach(item => {
-                        const { id, ...payload } = item;
-                        batch.set(doc(fbState.firestoreDb, 'lash_bookings', id), payload, { merge: true });
-                    });
-                    await batch.commit();
-                } else {
-                    const updates = {};
-                    localData.forEach(item => {
-                        const { id, ...payload } = item;
-                        updates[`lash_bookings/${id}`] = payload;
-                    });
-                    await update(ref(fbState.rtdb), updates);
-                }
-                showToast(`Đã đồng bộ ${localData.length} lịch hẹn lên Firebase!`, 'success');
-            } catch (err) {
-                showToast('Lỗi khi đẩy dữ liệu lên Firebase: ' + err.message, 'error');
-            }
-        }
-
-        function openFirebaseModal() {
-            const modal = document.getElementById('firebaseModal');
-            if (modal) modal.classList.remove('hidden');
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function closeFirebaseModal() {
-            const modal = document.getElementById('firebaseModal');
-            if (modal) modal.classList.add('hidden');
         }
 
         // Các hàm thao tác CRUD trừu tượng hóa (Tự động ghi vào Firebase nếu đang kết nối, hoặc LocalStorage nếu offline)
@@ -858,46 +676,12 @@
             return available;
         }
 
+        // Tự động ưu tiên giường theo thứ tự: Giường 1 -> Giường 2 -> Giường 3.
+        // Luôn chọn giường có số nhỏ nhất còn trống trong toàn bộ khung giờ đặt.
         function pickOptimalStation(date, startMin, endMin, excludeId = null) {
             const available = getAvailableStations(date, startMin, endMin, excludeId);
             if (available.length === 0) return null;
-
-            const dayBookings = bookings.filter(b => b.date === date && b.id !== excludeId);
-            let bestStation = available[0];
-            let minIdleGap = Infinity;
-
-            for (const s of available) {
-                const stationBookings = dayBookings
-                    .filter(b => b.station === s)
-                    .map(b => ({
-                        start: timeToMinutes(b.startTime),
-                        end: timeToMinutes(b.startTime) + Number(b.duration)
-                    }));
-
-                if (stationBookings.length === 0) {
-                    if (minIdleGap === Infinity) {
-                        bestStation = s;
-                    }
-                    continue;
-                }
-
-                let closestGap = Infinity;
-                for (const sb of stationBookings) {
-                    if (sb.end <= startMin) {
-                        closestGap = Math.min(closestGap, startMin - sb.end);
-                    }
-                    if (sb.start >= endMin) {
-                        closestGap = Math.min(closestGap, sb.start - endMin);
-                    }
-                }
-
-                if (closestGap < minIdleGap) {
-                    minIdleGap = closestGap;
-                    bestStation = s;
-                }
-            }
-
-            return bestStation;
+            return Math.min(...available);
         }
 
         function findNearestAvailableSlot(date, preferredStartMin, duration, excludeId = null) {
@@ -1488,12 +1272,7 @@
             deleteCurrentEditing,
             loadDemoData,
             switchView,
-            handleTimelineClick,
-            openFirebaseModal,
-            closeFirebaseModal,
-            handleSaveFirebaseConfig,
-            disconnectFirebase,
-            syncLocalToFirebase
+            handleTimelineClick
         });
     </script>
 </body>
