@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LashStudio Pro - Quản Lý Lịch Hẹn Nối Mi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Thanh cuộn tinh tế */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Thông báo nổi (Toast) -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- Logo & Tên tiệm -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center text-white shadow-md shadow-rose-200 shrink-0">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-bold text-base sm:text-lg text-slate-900 leading-tight truncate">LashStudio Pro</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Xếp lịch thông minh • Tối đa 3 giường song song</p>
+                </div>
+            </div>
+
+            <!-- Điều hướng ngày -->
+            <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+                <button type="button" onclick="changeDate(-1)" title="Ngày trước"
+                    class="p-1.5 sm:p-2 rounded-lg hover:bg-white text-slate-600 hover:text-slate-900 transition">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <div class="relative flex items-center">
+                    <input type="date" id="datePicker" onchange="handleDateChange(this.value)"
+                        class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none px-1 cursor-pointer">
+                    <span id="todayBadge" class="hidden ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-600 rounded-md">Hôm nay</span>
+                </div>
+                <button type="button" onclick="changeDate(1)" title="Ngày sau"
+                    class="p-1.5 sm:p-2 rounded-lg hover:bg-white text-slate-600 hover:text-slate-900 transition">
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+                <button type="button" onclick="goToToday()"
+                    class="hidden md:inline-flex px-2.5 py-1.5 text-xs font-semibold bg-white text-slate-700 hover:text-rose-600 rounded-lg shadow-sm transition">
+                    Hôm nay
+                </button>
+            </div>
+
+            <!-- Khu vực nút hành động bên phải -->
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- Nút trạng thái & Cài đặt Firebase -->
+                <button type="button" id="firebaseStatusBtn" onclick="openFirebaseModal()" title="Cài đặt kết nối Firebase cá nhân"
+                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+                    <span id="firebaseStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <i data-lucide="database" class="w-3.5 h-3.5 text-amber-500"></i>
+                    <span id="firebaseStatusText" class="hidden sm:inline">Lưu cục bộ</span>
+                </button>
+
+                <!-- Nút thêm lịch nhanh trên Mobile -->
+                <button type="button" onclick="openBookingModal()"
+                    class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-md shadow-rose-200 transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Thêm lịch</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Nội dung chính -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Cột trái: Form đặt lịch (Hiển thị cố định trên Desktop) -->
+        <aside class="hidden lg:block lg:col-span-4 sticky top-20 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                        <i data-lucide="calendar-plus" class="w-5 h-5 text-rose-500"></i>
+                        <span>Đặt Lịch Khách Mới</span>
+                    </h2>
+                </div>
+
+                <!-- Nhập nhanh -->
+                <div class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Nhập nhanh (SĐT - Tên - Ghi chú)
+                    </label>
+                    <input type="text" id="quickParseDesktop" oninput="parseQuickInput(this.value, 'desktop')"
+                        placeholder="VD: 0901234567 - Chị Lan - Mi Classic cong C"
+                        class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition">
+                </div>
+
+                <form id="desktopBookingForm" onsubmit="handleFormSubmit(event, 'desktop')" class="space-y-3.5">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Số điện thoại *</label>
+                            <input type="tel" id="phoneDesktop" required placeholder="090..."
+                                class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tên khách hàng *</label>
+                            <input type="text" id="nameDesktop" required placeholder="Tên khách..."
+                                class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Giờ đến *</label>
+                            <input type="time" id="startTimeDesktop" value="09:00" step="900" required
+                                onchange="updateAvailabilityPreview('desktop')"
+                                class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Thời lượng làm</label>
+                            <select id="durationDesktop" onchange="updateAvailabilityPreview('desktop')"
+                                class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white">
+                                <option value="30">30 phút (Dặm nhanh)</option>
+                                <option value="45">45 phút</option>
+                                <option value="60" selected>60 phút (1 tiếng)</option>
+                                <option value="75">75 phút</option>
+                                <option value="90">90 phút (1.5 tiếng)</option>
+                                <option value="120">120 phút (2 tiếng)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Phân bổ giường</label>
+                        <select id="stationDesktop" onchange="updateAvailabilityPreview('desktop')"
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white">
+                            <option value="auto">Tự động xếp giường tối ưu (Khuyên dùng)</option>
+                            <option value="1">Giường 1</option>
+                            <option value="2">Giường 2</option>
+                            <option value="3">Giường 3</option>
+                        </select>
+                    </div>
+
+                    <!-- Khung kiểm tra trống giường theo thời gian thực -->
+                    <div id="availabilityBoxDesktop" class="p-3 rounded-xl text-xs border bg-slate-50 border-slate-200 text-slate-600">
+                        Đang kiểm tra lịch trống...
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú kiểu mi / yêu cầu</label>
+                        <textarea id="noteDesktop" rows="2" placeholder="VD: Mi Katun, độ cong C, size 9-12, tháo mi cũ..."
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"></textarea>
+                    </div>
+
+                    <button type="submit" id="submitBtnDesktop"
+                        class="w-full py-2.5 px-4 bg-rose-500 hover:bg-rose-600 text-white font-semibold rounded-xl shadow-md shadow-rose-200 transition flex items-center justify-center gap-2">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Lưu Lịch Hẹn</span>
+                    </button>
+                </form>
+
+                <!-- Nút dữ liệu mẫu để test nhanh -->
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                    <span>Thử nghiệm xếp chéo giờ:</span>
+                    <button type="button" onclick="loadDemoData()" class="text-indigo-600 hover:text-indigo-800 font-medium underline">
+                        Nạp lịch mẫu (9h & 9h30)
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Cột phải: Thống kê & Sơ đồ Timeline / Danh sách -->
+        <section class="lg:col-span-8 space-y-4">
+            <!-- Thanh công cụ & Thống kê nhanh -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                        <span class="text-xs text-slate-500">Tổng khách:</span>
+                        <strong id="statTotal" class="text-sm font-bold text-slate-900">0</strong>
+                    </div>
+                    <div class="h-4 w-px bg-slate-200"></div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span class="text-xs text-slate-500">Hoàn thành:</span>
+                        <strong id="statDone" class="text-sm font-bold text-emerald-600">0</strong>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <!-- Chuyển đổi chế độ xem -->
+                    <div class="flex p-1 bg-slate-100 rounded-xl border border-slate-200/80 w-full sm:w-auto">
+                        <button type="button" id="btnViewTimeline" onclick="switchView('timeline')"
+                            class="flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1.5">
+                            <i data-lucide="columns-3" class="w-3.5 h-3.5"></i>
+                            <span>Sơ đồ 3 Giường</span>
+                        </button>
+                        <button type="button" id="btnViewList" onclick="switchView('list')"
+                            class="flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+                            <i data-lucide="list" class="w-3.5 h-3.5"></i>
+                            <span>Danh sách</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chế độ xem 1: Sơ đồ Timeline 3 Giường -->
+            <div id="timelineView" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs text-slate-500">
+                    <span>Chạm vào ô trống trên từng giường để thêm lịch nhanh</span>
+                    <button type="button" onclick="loadDemoData()" class="lg:hidden text-indigo-600 font-semibold underline">
+                        Nạp lịch mẫu
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <div class="min-w-[540px]">
+                        <!-- Tiêu đề 3 giường -->
+                        <div class="grid grid-cols-[64px_1fr_1fr_1fr] border-b border-slate-200 bg-slate-50/70">
+                            <div class="py-3 text-center text-[11px] font-bold text-slate-400 uppercase tracking-wider border-r border-slate-200">
+                                Giờ
+                            </div>
+                            <div class="py-3 px-2 text-center border-r border-slate-200 flex items-center justify-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                                <span class="text-xs font-bold text-slate-800">Giường 1</span>
+                            </div>
+                            <div class="py-3 px-2 text-center border-r border-slate-200 flex items-center justify-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                                <span class="text-xs font-bold text-slate-800">Giường 2</span>
+                            </div>
+                            <div class="py-3 px-2 text-center flex items-center justify-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                                <span class="text-xs font-bold text-slate-800">Giường 3</span>
+                            </div>
+                        </div>
+
+                        <!-- Lưới thời gian 08:00 - 21:00 (13 tiếng * 64px = 832px) -->
+                        <div class="grid grid-cols-[64px_1fr_1fr_1fr] relative" style="height: 832px;">
+                            <!-- Trục giờ bên trái -->
+                            <div id="timeAxis" class="relative border-r border-slate-200 bg-slate-50/40 select-none"></div>
+
+                            <!-- Cột Giường 1 -->
+                            <div id="stationCol1" onclick="handleTimelineClick(event, 1)"
+                                class="relative border-r border-slate-200 cursor-pointer hover:bg-slate-50/40 transition"></div>
+
+                            <!-- Cột Giường 2 -->
+                            <div id="stationCol2" onclick="handleTimelineClick(event, 2)"
+                                class="relative border-r border-slate-200 cursor-pointer hover:bg-slate-50/40 transition"></div>
+
+                            <!-- Cột Giường 3 -->
+                            <div id="stationCol3" onclick="handleTimelineClick(event, 3)"
+                                class="relative cursor-pointer hover:bg-slate-50/40 transition"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chế độ xem 2: Danh sách khách hàng -->
+            <div id="listView" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="searchInput" oninput="renderAll()"
+                        placeholder="Tìm theo tên khách, số điện thoại hoặc ghi chú..."
+                        class="w-full pl-10 pr-4 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
+                </div>
+                <div id="listContainer" class="space-y-2.5"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Thêm / Chỉnh Sửa Lịch Hẹn -->
+    <div id="bookingModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-5 animate-in fade-in zoom-in-95 duration-150">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 id="modalTitle" class="font-bold text-base text-slate-900">Thêm Lịch Hẹn Mới</h3>
+                <button type="button" onclick="closeBookingModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Nhập nhanh trong Modal -->
+            <div class="my-3.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                    Nhập nhanh (SĐT - Tên - Ghi chú)
+                </label>
+                <input type="text" id="quickParseModal" oninput="parseQuickInput(this.value, 'modal')"
+                    placeholder="VD: 0901234567 - Chị Lan - Mi Classic"
+                    class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
+            </div>
+
+            <form id="modalBookingForm" onsubmit="handleFormSubmit(event, 'modal')" class="space-y-3.5">
+                <input type="hidden" id="editIdModal" value="">
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Số điện thoại *</label>
+                        <input type="tel" id="phoneModal" required placeholder="090..."
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tên khách hàng *</label>
+                        <input type="text" id="nameModal" required placeholder="Tên khách..."
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Giờ đến *</label>
+                        <input type="time" id="startTimeModal" value="09:00" step="900" required
+                            onchange="updateAvailabilityPreview('modal')"
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Thời lượng làm</label>
+                        <select id="durationModal" onchange="updateAvailabilityPreview('modal')"
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white">
+                            <option value="30">30 phút (Dặm nhanh)</option>
+                            <option value="45">45 phút</option>
+                            <option value="60" selected>60 phút (1 tiếng)</option>
+                            <option value="75">75 phút</option>
+                            <option value="90">90 phút (1.5 tiếng)</option>
+                            <option value="120">120 phút (2 tiếng)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Phân bổ giường</label>
+                    <select id="stationModal" onchange="updateAvailabilityPreview('modal')"
+                        class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white">
+                        <option value="auto">Tự động xếp giường tối ưu (Khuyên dùng)</option>
+                        <option value="1">Giường 1</option>
+                        <option value="2">Giường 2</option>
+                        <option value="3">Giường 3</option>
+                    </select>
+                </div>
+
+                <div id="availabilityBoxModal" class="p-3 rounded-xl text-xs border bg-slate-50 border-slate-200 text-slate-600">
+                    Đang kiểm tra lịch trống...
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú kiểu mi / yêu cầu</label>
+                    <textarea id="noteModal" rows="2" placeholder="VD: Mi Katun, độ cong C, size 9-12..."
+                        class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"></textarea>
+                </div>
+
+                <div class="pt-2 flex items-center gap-2">
+                    <button type="button" id="btnDeleteModal" onclick="deleteCurrentEditing()"
+                        class="hidden px-3.5 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 text-sm font-semibold transition">
+                        Xóa
+                    </button>
+                    <button type="button" onclick="closeBookingModal()"
+                        class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-semibold transition">
+                        Hủy
+                    </button>
+                    <button type="submit"
+                        class="flex-1 py-2.5 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-semibold shadow-md shadow-rose-200 transition">
+                        Lưu Lịch
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Cài Đặt Kết Nối Firebase Cá Nhân -->
+    <div id="firebaseModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-5">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center">
+                        <i data-lucide="flame" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-slate-900">Kết Nối Firebase Database</h3>
+                        <p class="text-[11px] text-slate-500">Đồng bộ lịch hẹn thời gian thực trên nhiều thiết bị</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeFirebaseModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Trạng thái kết nối hiện tại -->
+            <div id="firebaseModalBanner" class="my-3.5 p-3 rounded-xl border bg-slate-50 border-slate-200 text-xs text-slate-700 flex items-center justify-between gap-2">
+                <span id="firebaseModalBannerText">Đang chạy chế độ lưu cục bộ (chưa kết nối Firebase).</span>
+                <button type="button" id="btnDisconnectFirebase" onclick="disconnectFirebase()" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 font-semibold transition">
+                    Ngắt kết nối
+                </button>
+            </div>
+
+            <!-- Hướng dẫn nhanh -->
+            <div class="mb-3.5 p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs text-indigo-950 space-y-1">
+                <div class="font-semibold flex items-center gap-1.5 text-indigo-800">
+                    <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                    <span>Hướng dẫn lấy cấu hình nhanh:</span>
+                </div>
+                <ol class="list-decimal list-inside space-y-0.5 text-[11px] text-indigo-900/90">
+                    <li>Vào <strong>Firebase Console</strong> → chọn Project của bạn → <strong>Project Settings</strong> (biểu tượng bánh răng).</li>
+                    <li>Cuộn xuống mục <strong>Your apps</strong> (chọn Web app) và copy toàn bộ đoạn <code class="bg-white px-1 rounded">const firebaseConfig = { ... };</code>.</li>
+                    <li>Dán trực tiếp vào ô bên dưới và chọn loại Database bạn đã bật (<strong>Firestore</strong> hoặc <strong>Realtime Database</strong>).</li>
+                </ol>
+            </div>
+
+            <form onsubmit="handleSaveFirebaseConfig(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Loại cơ sở dữ liệu Firebase</label>
+                    <select id="firebaseDbType" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-white">
+                        <option value="firestore">Cloud Firestore (Collection: lash_bookings)</option>
+                        <option value="rtdb">Realtime Database (Node: /lash_bookings)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                        Dán đoạn mã Firebase Config (JSON hoặc JS Object) *
+                    </label>
+                    <textarea id="firebaseConfigInput" rows="6" required
+                        placeholder='const firebaseConfig = {
+  apiKey: "AIzaSy...",
+  authDomain: "your-app.firebaseapp.com",
+  databaseURL: "https://your-app-default-rtdb.firebaseio.com",
+  projectId: "your-app",
+  storageBucket: "your-app.appspot.com",
+  messagingSenderId: "123456789",
+  appId: "1:123456789:web:abcdef"
+};'
+                        class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 bg-slate-50/50"></textarea>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <button type="button" onclick="syncLocalToFirebase()" id="btnPushLocal"
+                        class="hidden text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline">
+                        Đẩy dữ liệu máy hiện tại lên Firebase
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" onclick="closeFirebaseModal()"
+                            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-semibold transition">
+                            Đóng
+                        </button>
+                        <button type="submit" id="btnConnectFirebase"
+                            class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold shadow-md shadow-amber-200 transition flex items-center gap-1.5">
+                            <i data-lucide="plug-zap" class="w-4 h-4"></i>
+                            <span>Kết Nối & Đồng Bộ</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+        import {
+            getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, writeBatch
+        } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+        import {
+            getDatabase, ref, set, update, remove, onValue, off
+        } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+
+        // ==========================================
+        // CẤU HÌNH & TRẠNG THÁI HỆ THỐNG (LOCAL + FIREBASE)
+        // ==========================================
+        const MAX_STATIONS = 3; // Tối đa 3 khách cùng lúc (3 Giường)
+        const START_HOUR = 8;   // 08:00 sáng
+        const END_HOUR = 21;    // 21:00 tối
+        const STORAGE_KEY = 'lash_studio_bookings_v1';
+        const FB_CONFIG_STORAGE_KEY = 'lash_studio_firebase_config_v1';
+
+        let currentDate = getTodayStr();
+        let bookings = loadBookingsFromStorage();
+
+        // Trạng thái kết nối Firebase
+        let fbState = {
+            connected: false,
+            dbType: 'firestore', // 'firestore' | 'rtdb'
+            app: null,
+            firestoreDb: null,
+            rtdb: null,
+            unsubscribe: null,
+            configRaw: ''
+        };
+
+        // Khởi tạo giao diện khi trang tải xong
+        function bootstrapApp() {
+            const datePicker = document.getElementById('datePicker');
+            if (datePicker) {
+                datePicker.value = currentDate;
+            }
+            updateDateBadge();
+            renderTimeAxis();
+            renderAll();
+            updateAvailabilityPreview('desktop');
+
+            // Tự động khôi phục kết nối Firebase nếu người dùng đã lưu cấu hình trước đó
+            restoreSavedFirebaseConnection();
+
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', bootstrapApp);
+        } else {
+            bootstrapApp();
+        }
+
+        function loadBookingsFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (err) {
+                console.error('Lỗi đọc dữ liệu cục bộ:', err);
+                return [];
+            }
+        }
+
+        function saveBookingsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+            } catch (err) {
+                console.error('Lỗi lưu dữ liệu cục bộ:', err);
+            }
+        }
+
+        // ==========================================
+        // KẾT NỐI & ĐỒNG BỘ FIREBASE CÁ NHÂN
+        // ==========================================
+        function parseUserFirebaseConfig(rawText) {
+            let cleaned = rawText.trim();
+            // Bóc tách phần nội dung bên trong { ... } nếu người dùng dán cả đoạn "const firebaseConfig = { ... };"
+            const firstBrace = cleaned.indexOf('{');
+            const lastBrace = cleaned.lastIndexOf('}');
+            if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+                cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+            }
+
+            // Chuyển đổi JS Object literal (key không có ngoặc kép, dấu phẩy thừa) thành JSON chuẩn
+            const jsonified = cleaned
+                .replace(/\/\/.*$/gm, '') // Xóa comment 1 dòng
+                .replace(/\/\*[\s\S]*?\*\//g, '') // Xóa comment nhiều dòng
+                .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":') // Thêm ngoặc kép cho key
+                .replace(/'/g, '"') // Đổi nháy đơn thành nháy kép
+                .replace(/,\s*([}\]])/g, '$1'); // Xóa dấu phẩy thừa cuối object
+
+            const parsed = JSON.parse(jsonified);
+            if (!parsed || !parsed.apiKey || !parsed.projectId) {
+                throw new Error('Thiếu trường bắt buộc (apiKey hoặc projectId) trong Firebase Config.');
+            }
+            return parsed;
+        }
+
+        async function connectToFirebase(configObj, dbType, rawInputStr, isSilent = false) {
+            try {
+                // Dọn dẹp kết nối cũ nếu có
+                await cleanupFirebaseInstance();
+
+                const appName = 'LashStudioUserApp_' + Date.now();
+                const app = initializeApp(configObj, appName);
+
+                fbState.app = app;
+                fbState.dbType = dbType;
+                fbState.configRaw = rawInputStr;
+
+                if (dbType === 'firestore') {
+                    const db = getFirestore(app);
+                    fbState.firestoreDb = db;
+                    const colRef = collection(db, 'lash_bookings');
+
+                    fbState.unsubscribe = onSnapshot(colRef, (snapshot) => {
+                        const cloudList = [];
+                        snapshot.forEach((docSnap) => {
+                            cloudList.push({ id: docSnap.id, ...docSnap.data() });
+                        });
+                        bookings = cloudList;
+                        saveBookingsToStorage();
+                        renderAll();
+                        updateAvailabilityPreview('desktop');
+                        if (!document.getElementById('bookingModal').classList.contains('hidden')) {
+                            updateAvailabilityPreview('modal');
+                        }
+                    }, (error) => {
+                        console.error('Lỗi Firestore realtime:', error);
+                        showToast('Lỗi đồng bộ Firestore: Kiểm tra lại Security Rules (' + error.code + ')', 'error');
+                        updateFirebaseUIStatus(false, 'Lỗi kết nối');
+                    });
+                } else {
+                    if (!configObj.databaseURL) {
+                        throw new Error('Realtime Database yêu cầu trường "databaseURL" trong Firebase Config.');
+                    }
+                    const rtdb = getDatabase(app);
+                    fbState.rtdb = rtdb;
+                    const bookingsRef = ref(rtdb, 'lash_bookings');
+
+                    const listener = onValue(bookingsRef, (snapshot) => {
+                        const val = snapshot.val();
+                        const cloudList = val ? Object.keys(val).map(key => ({ id: key, ...val[key] })) : [];
+                        bookings = cloudList;
+                        saveBookingsToStorage();
+                        renderAll();
+                        updateAvailabilityPreview('desktop');
+                        if (!document.getElementById('bookingModal').classList.contains('hidden')) {
+                            updateAvailabilityPreview('modal');
+                        }
+                    }, (error) => {
+                        console.error('Lỗi Realtime DB:', error);
+                        showToast('Lỗi đồng bộ Realtime Database: ' + error.message, 'error');
+                        updateFirebaseUIStatus(false, 'Lỗi kết nối');
+                    });
+
+                    fbState.unsubscribe = () => off(bookingsRef, 'value', listener);
+                }
+
+                fbState.connected = true;
+                localStorage.setItem(FB_CONFIG_STORAGE_KEY, JSON.stringify({
+                    dbType,
+                    raw: rawInputStr
+                }));
+
+                updateFirebaseUIStatus(true);
+                if (!isSilent) {
+                    showToast(`Đã kết nối thành công với Firebase (${dbType === 'firestore' ? 'Firestore' : 'Realtime DB'})!`, 'success');
+                }
+            } catch (err) {
+                console.error('Lỗi khởi tạo Firebase:', err);
+                fbState.connected = false;
+                updateFirebaseUIStatus(false);
+                if (!isSilent) {
+                    showToast('Không thể kết nối Firebase: ' + err.message, 'error');
+                }
+            }
+        }
+
+        async function cleanupFirebaseInstance() {
+            if (typeof fbState.unsubscribe === 'function') {
+                try { fbState.unsubscribe(); } catch (_) {}
+                fbState.unsubscribe = null;
+            }
+            if (fbState.app) {
+                try { await deleteApp(fbState.app); } catch (_) {}
+                fbState.app = null;
+            }
+            fbState.firestoreDb = null;
+            fbState.rtdb = null;
+            fbState.connected = false;
+        }
+
+        function restoreSavedFirebaseConnection() {
+            try {
+                const saved = localStorage.getItem(FB_CONFIG_STORAGE_KEY);
+                if (!saved) return;
+                const { dbType, raw } = JSON.parse(saved);
+                if (raw) {
+                    const configObj = parseUserFirebaseConfig(raw);
+                    document.getElementById('firebaseConfigInput').value = raw;
+                    document.getElementById('firebaseDbType').value = dbType || 'firestore';
+                    connectToFirebase(configObj, dbType || 'firestore', raw, true);
+                }
+            } catch (err) {
+                console.warn('Không thể tự động khôi phục Firebase config:', err);
+            }
+        }
+
+        function updateFirebaseUIStatus(isConnected, customLabel = '') {
+            const dot = document.getElementById('firebaseStatusDot');
+            const text = document.getElementById('firebaseStatusText');
+            const banner = document.getElementById('firebaseModalBanner');
+            const bannerText = document.getElementById('firebaseModalBannerText');
+            const btnDisconnect = document.getElementById('btnDisconnectFirebase');
+            const btnPushLocal = document.getElementById('btnPushLocal');
+
+            if (isConnected) {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                if (text) text.textContent = fbState.dbType === 'firestore' ? 'Firestore Live' : 'Realtime DB Live';
+                if (banner) banner.className = 'my-3.5 p-3 rounded-xl border bg-emerald-50 border-emerald-200 text-xs text-emerald-800 flex items-center justify-between gap-2';
+                if (bannerText) bannerText.innerHTML = `<strong>Đang đồng bộ trực tiếp</strong> qua ${fbState.dbType === 'firestore' ? 'Cloud Firestore' : 'Realtime Database'}.`;
+                if (btnDisconnect) btnDisconnect.classList.remove('hidden');
+                if (btnPushLocal) btnPushLocal.classList.remove('hidden');
+            } else {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                if (text) text.textContent = customLabel || 'Lưu cục bộ';
+                if (banner) banner.className = 'my-3.5 p-3 rounded-xl border bg-slate-50 border-slate-200 text-xs text-slate-700 flex items-center justify-between gap-2';
+                if (bannerText) bannerText.textContent = 'Đang chạy chế độ lưu cục bộ trên trình duyệt (chưa kết nối Firebase).';
+                if (btnDisconnect) btnDisconnect.classList.add('hidden');
+                if (btnPushLocal) btnPushLocal.classList.add('hidden');
+            }
+        }
+
+        async function handleSaveFirebaseConfig(e) {
+            e.preventDefault();
+            const rawInput = document.getElementById('firebaseConfigInput').value;
+            const dbType = document.getElementById('firebaseDbType').value;
+
+            try {
+                const configObj = parseUserFirebaseConfig(rawInput);
+                await connectToFirebase(configObj, dbType, rawInput, false);
+                closeFirebaseModal();
+            } catch (err) {
+                showToast('Cấu hình không hợp lệ: ' + err.message, 'error');
+            }
+        }
+
+        async function disconnectFirebase() {
+            await cleanupFirebaseInstance();
+            localStorage.removeItem(FB_CONFIG_STORAGE_KEY);
+            updateFirebaseUIStatus(false);
+            showToast('Đã ngắt kết nối Firebase, chuyển về lưu cục bộ.', 'info');
+        }
+
+        async function syncLocalToFirebase() {
+            if (!fbState.connected) return;
+            const localData = loadBookingsFromStorage();
+            if (localData.length === 0) {
+                showToast('Không có dữ liệu cục bộ để đẩy lên.', 'info');
+                return;
+            }
+            try {
+                if (fbState.dbType === 'firestore') {
+                    const batch = writeBatch(fbState.firestoreDb);
+                    localData.forEach(item => {
+                        const { id, ...payload } = item;
+                        batch.set(doc(fbState.firestoreDb, 'lash_bookings', id), payload, { merge: true });
+                    });
+                    await batch.commit();
+                } else {
+                    const updates = {};
+                    localData.forEach(item => {
+                        const { id, ...payload } = item;
+                        updates[`lash_bookings/${id}`] = payload;
+                    });
+                    await update(ref(fbState.rtdb), updates);
+                }
+                showToast(`Đã đồng bộ ${localData.length} lịch hẹn lên Firebase!`, 'success');
+            } catch (err) {
+                showToast('Lỗi khi đẩy dữ liệu lên Firebase: ' + err.message, 'error');
+            }
+        }
+
+        function openFirebaseModal() {
+            const modal = document.getElementById('firebaseModal');
+            if (modal) modal.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeFirebaseModal() {
+            const modal = document.getElementById('firebaseModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        // Các hàm thao tác CRUD trừu tượng hóa (Tự động ghi vào Firebase nếu đang kết nối, hoặc LocalStorage nếu offline)
+        async function persistCreateBooking(bookingObj) {
+            if (fbState.connected) {
+                const { id, ...payload } = bookingObj;
+                if (fbState.dbType === 'firestore') {
+                    await setDoc(doc(fbState.firestoreDb, 'lash_bookings', id), payload);
+                } else {
+                    await set(ref(fbState.rtdb, `lash_bookings/${id}`), payload);
+                }
+            } else {
+                bookings.push(bookingObj);
+                saveBookingsToStorage();
+                renderAll();
+            }
+        }
+
+        async function persistUpdateBooking(id, partialData) {
+            if (fbState.connected) {
+                if (fbState.dbType === 'firestore') {
+                    await updateDoc(doc(fbState.firestoreDb, 'lash_bookings', id), partialData);
+                } else {
+                    await update(ref(fbState.rtdb, `lash_bookings/${id}`), partialData);
+                }
+            } else {
+                const idx = bookings.findIndex(item => item.id === id);
+                if (idx !== -1) {
+                    bookings[idx] = { ...bookings[idx], ...partialData };
+                    saveBookingsToStorage();
+                    renderAll();
+                }
+            }
+        }
+
+        async function persistDeleteBooking(id) {
+            if (fbState.connected) {
+                if (fbState.dbType === 'firestore') {
+                    await deleteDoc(doc(fbState.firestoreDb, 'lash_bookings', id));
+                } else {
+                    await remove(ref(fbState.rtdb, `lash_bookings/${id}`));
+                }
+            } else {
+                bookings = bookings.filter(item => item.id !== id);
+                saveBookingsToStorage();
+                renderAll();
+            }
+        }
+
+        // ==========================================
+        // HÀM TIỆN ÍCH THỜI GIAN
+        // ==========================================
+        function getTodayStr() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now.getTime() - offset).toISOString().split('T')[0];
+        }
+
+        function timeToMinutes(timeStr) {
+            const [h, m] = timeStr.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function minutesToTime(totalMinutes) {
+            const h = Math.floor(totalMinutes / 60);
+            const m = totalMinutes % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        // ==========================================
+        // THUẬT TOÁN XẾP LỊCH CHÉO GIỜ (INTERVAL PACKING)
+        // ==========================================
+        function getAvailableStations(date, startMin, endMin, excludeId = null) {
+            const dayBookings = bookings.filter(b => b.date === date && b.id !== excludeId);
+            const available = [];
+
+            for (let s = 1; s <= MAX_STATIONS; s++) {
+                const stationBookings = dayBookings.filter(b => b.station === s);
+                const hasOverlap = stationBookings.some(b => {
+                    const bStart = timeToMinutes(b.startTime);
+                    const bEnd = bStart + Number(b.duration);
+                    return startMin < bEnd && endMin > bStart;
+                });
+
+                if (!hasOverlap) {
+                    available.push(s);
+                }
+            }
+            return available;
+        }
+
+        function pickOptimalStation(date, startMin, endMin, excludeId = null) {
+            const available = getAvailableStations(date, startMin, endMin, excludeId);
+            if (available.length === 0) return null;
+
+            const dayBookings = bookings.filter(b => b.date === date && b.id !== excludeId);
+            let bestStation = available[0];
+            let minIdleGap = Infinity;
+
+            for (const s of available) {
+                const stationBookings = dayBookings
+                    .filter(b => b.station === s)
+                    .map(b => ({
+                        start: timeToMinutes(b.startTime),
+                        end: timeToMinutes(b.startTime) + Number(b.duration)
+                    }));
+
+                if (stationBookings.length === 0) {
+                    if (minIdleGap === Infinity) {
+                        bestStation = s;
+                    }
+                    continue;
+                }
+
+                let closestGap = Infinity;
+                for (const sb of stationBookings) {
+                    if (sb.end <= startMin) {
+                        closestGap = Math.min(closestGap, startMin - sb.end);
+                    }
+                    if (sb.start >= endMin) {
+                        closestGap = Math.min(closestGap, sb.start - endMin);
+                    }
+                }
+
+                if (closestGap < minIdleGap) {
+                    minIdleGap = closestGap;
+                    bestStation = s;
+                }
+            }
+
+            return bestStation;
+        }
+
+        function findNearestAvailableSlot(date, preferredStartMin, duration, excludeId = null) {
+            const openMin = START_HOUR * 60;
+            const closeMin = END_HOUR * 60;
+
+            for (let offset = 15; offset <= 12 * 60; offset += 15) {
+                const after = preferredStartMin + offset;
+                if (after + duration <= closeMin) {
+                    if (getAvailableStations(date, after, after + duration, excludeId).length > 0) {
+                        return after;
+                    }
+                }
+                const before = preferredStartMin - offset;
+                if (before >= openMin && before + duration <= closeMin) {
+                    if (getAvailableStations(date, before, before + duration, excludeId).length > 0) {
+                        return before;
+                    }
+                }
+            }
+            return null;
+        }
+
+        // ==========================================
+        // NHẬP NHANH & KIỂM TRA TRÙNG LỊCH REALTIME
+        // ==========================================
+        function parseQuickInput(value, source) {
+            const suffix = source === 'desktop' ? 'Desktop' : 'Modal';
+            const parts = value.split('-');
+            if (parts.length >= 2) {
+                const phone = parts[0].trim();
+                const name = parts[1].trim();
+                const note = parts.slice(2).join('-').trim();
+
+                if (phone) document.getElementById(`phone${suffix}`).value = phone;
+                if (name) document.getElementById(`name${suffix}`).value = name;
+                document.getElementById(`note${suffix}`).value = note;
+            }
+        }
+
+        function updateAvailabilityPreview(source) {
+            const suffix = source === 'desktop' ? 'Desktop' : 'Modal';
+            const startTimeEl = document.getElementById(`startTime${suffix}`);
+            const durationEl = document.getElementById(`duration${suffix}`);
+            const boxEl = document.getElementById(`availabilityBox${suffix}`);
+            const editIdEl = source === 'modal' ? document.getElementById('editIdModal') : null;
+
+            if (!startTimeEl || !durationEl || !boxEl) return;
+
+            const startTime = startTimeEl.value;
+            const duration = Number(durationEl.value);
+            const excludeId = editIdEl && editIdEl.value ? editIdEl.value : null;
+
+            if (!startTime) return;
+
+            const startMin = timeToMinutes(startTime);
+            const endMin = startMin + duration;
+            const endTimeStr = minutesToTime(endMin);
+
+            if (startMin < START_HOUR * 60 || endMin > END_HOUR * 60) {
+                boxEl.className = 'p-3 rounded-xl text-xs border bg-amber-50 border-amber-200 text-amber-800';
+                boxEl.innerHTML = `<div class="font-semibold">Ngoài giờ hoạt động (${START_HOUR}:00 - ${END_HOUR}:00)</div>`;
+                return;
+            }
+
+            const available = getAvailableStations(currentDate, startMin, endMin, excludeId);
+
+            if (available.length > 0) {
+                const optimal = pickOptimalStation(currentDate, startMin, endMin, excludeId);
+                boxEl.className = 'p-3 rounded-xl text-xs border bg-emerald-50 border-emerald-200 text-emerald-800';
+                boxEl.innerHTML = `
+                    <div class="flex items-center justify-between font-semibold">
+                        <span>Còn trống ${available.length}/3 giường (${startTime} - ${endTimeStr})</span>
+                        <span class="px-1.5 py-0.5 bg-emerald-600 text-white rounded text-[10px]">Gợi ý: Giường ${optimal}</span>
+                    </div>
+                    <div class="mt-1 text-emerald-700">Giường trống: ${available.map(s => 'Giường ' + s).join(', ')}</div>
+                `;
+            } else {
+                const nearest = findNearestAvailableSlot(currentDate, startMin, duration, excludeId);
+                const nearestStr = nearest !== null ? minutesToTime(nearest) : null;
+                boxEl.className = 'p-3 rounded-xl text-xs border bg-rose-50 border-rose-200 text-rose-800';
+                boxEl.innerHTML = `
+                    <div class="font-semibold">Đã kín cả 3 giường từ ${startTime} - ${endTimeStr}!</div>
+                    ${nearestStr ? `
+                        <div class="mt-1.5 flex items-center justify-between">
+                            <span>Giờ trống gần nhất: <strong>${nearestStr}</strong></span>
+                            <button type="button" onclick="document.getElementById('startTime${suffix}').value='${nearestStr}'; updateAvailabilityPreview('${source}');"
+                                class="px-2 py-1 bg-rose-600 text-white rounded-lg font-medium hover:bg-rose-700 transition">
+                                Chọn ${nearestStr}
+                            </button>
+                        </div>
+                    ` : `<div class="mt-1">Hôm nay không còn khung trống đủ ${duration} phút.</div>`}
+                `;
+            }
+        }
+
+        // ==========================================
+        // XỬ LÝ LƯU / SỬA / XÓA LỊCH HẸN
+        // ==========================================
+        async function handleFormSubmit(e, source) {
+            e.preventDefault();
+
+            const suffix = source === 'desktop' ? 'Desktop' : 'Modal';
+            const editId = source === 'modal' ? document.getElementById('editIdModal').value : '';
+
+            const phone = document.getElementById(`phone${suffix}`).value.trim();
+            const name = document.getElementById(`name${suffix}`).value.trim();
+            const startTime = document.getElementById(`startTime${suffix}`).value;
+            const duration = Number(document.getElementById(`duration${suffix}`).value);
+            const stationChoice = document.getElementById(`station${suffix}`).value;
+            const note = document.getElementById(`note${suffix}`).value.trim();
+
+            const startMin = timeToMinutes(startTime);
+            const endMin = startMin + duration;
+
+            if (startMin < START_HOUR * 60 || endMin > END_HOUR * 60) {
+                showToast(`Vui lòng đặt lịch trong giờ làm việc (${START_HOUR}:00 - ${END_HOUR}:00).`, 'error');
+                return;
+            }
+
+            const availableStations = getAvailableStations(currentDate, startMin, endMin, editId || null);
+            if (availableStations.length === 0) {
+                showToast('Khung giờ này đã đủ 3 khách! Vui lòng chọn giờ gợi ý.', 'error');
+                return;
+            }
+
+            let assignedStation;
+            if (stationChoice === 'auto') {
+                assignedStation = pickOptimalStation(currentDate, startMin, endMin, editId || null);
+            } else {
+                assignedStation = Number(stationChoice);
+                if (!availableStations.includes(assignedStation)) {
+                    showToast(`Giường ${assignedStation} bị trùng giờ! Hãy chọn "Tự động xếp giường" hoặc Giường ${availableStations[0]}.`, 'error');
+                    return;
+                }
+            }
+
+            try {
+                if (editId) {
+                    await persistUpdateBooking(editId, {
+                        phone,
+                        name,
+                        startTime,
+                        duration,
+                        station: assignedStation,
+                        note,
+                        updatedAt: Date.now()
+                    });
+                    updateAvailabilityPreview('desktop');
+                    showToast(`Đã cập nhật lịch khách ${name} (Giường ${assignedStation})!`, 'success');
+                    closeBookingModal();
+                } else {
+                    const newId = 'bk_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+                    await persistCreateBooking({
+                        id: newId,
+                        date: currentDate,
+                        phone,
+                        name,
+                        startTime,
+                        duration,
+                        station: assignedStation,
+                        note,
+                        status: 'pending',
+                        createdAt: Date.now()
+                    });
+                    showToast(`Đã xếp ${name} vào Giường ${assignedStation} (${startTime} - ${minutesToTime(endMin)})`, 'success');
+
+                    // Reset form
+                    document.getElementById(`${source}BookingForm`).reset();
+                    document.getElementById(`quickParse${suffix}`).value = '';
+                    document.getElementById(`startTime${suffix}`).value = startTime;
+                    document.getElementById(`duration${suffix}`).value = duration;
+                    updateAvailabilityPreview(source);
+                    if (source === 'modal') closeBookingModal();
+                }
+            } catch (err) {
+                showToast('Lỗi khi lưu lịch hẹn: ' + err.message, 'error');
+            }
+        }
+
+        async function toggleBookingStatus(id, e) {
+            if (e) e.stopPropagation();
+
+            const b = bookings.find(item => item.id === id);
+            if (b) {
+                const nextStatus = b.status === 'done' ? 'pending' : 'done';
+                try {
+                    await persistUpdateBooking(id, { status: nextStatus });
+                    showToast(nextStatus === 'done' ? `Đã hoàn thành cho khách ${b.name}` : `Đã mở lại trạng thái chờ cho ${b.name}`, 'info');
+                } catch (err) {
+                    showToast('Lỗi cập nhật trạng thái: ' + err.message, 'error');
+                }
+            }
+        }
+
+        async function deleteBooking(id, e) {
+            if (e) e.stopPropagation();
+
+            const b = bookings.find(item => item.id === id);
+            try {
+                await persistDeleteBooking(id);
+                updateAvailabilityPreview('desktop');
+                if (b) showToast(`Đã xóa lịch hẹn của ${b.name}`, 'info');
+            } catch (err) {
+                showToast('Lỗi khi xóa lịch hẹn: ' + err.message, 'error');
+            }
+        }
+
+        function deleteCurrentEditing() {
+            const editId = document.getElementById('editIdModal').value;
+            if (editId) {
+                deleteBooking(editId);
+                closeBookingModal();
+            }
+        }
+
+        // ==========================================
+        // RENDER GIAO DIỆN TIMELINE & DANH SÁCH
+        // ==========================================
+        function renderTimeAxis() {
+            const axis = document.getElementById('timeAxis');
+            if (!axis) return;
+            const totalHours = END_HOUR - START_HOUR;
+            let html = '';
+            for (let h = START_HOUR; h <= END_HOUR; h++) {
+                const topPercent = ((h - START_HOUR) / totalHours) * 100;
+                html += `
+                    <div class="absolute right-2 -translate-y-1/2 text-[11px] font-medium text-slate-400" style="top: ${topPercent}%">
+                        ${String(h).padStart(2, '0')}:00
+                    </div>
+                `;
+            }
+            axis.innerHTML = html;
+        }
+
+        function renderAll() {
+            const dayBookings = bookings
+                .filter(b => b.date === currentDate)
+                .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+
+            const statTotalEl = document.getElementById('statTotal');
+            const statDoneEl = document.getElementById('statDone');
+            if (statTotalEl) statTotalEl.textContent = dayBookings.length;
+            if (statDoneEl) statDoneEl.textContent = dayBookings.filter(b => b.status === 'done').length;
+
+            renderTimeline(dayBookings);
+            renderListView(dayBookings);
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderTimeline(dayBookings) {
+            const totalMinutes = (END_HOUR - START_HOUR) * 60;
+            const totalHours = END_HOUR - START_HOUR;
+
+            for (let s = 1; s <= MAX_STATIONS; s++) {
+                const col = document.getElementById(`stationCol${s}`);
+                if (!col) continue;
+
+                let gridHtml = '';
+                for (let h = START_HOUR; h < END_HOUR; h++) {
+                    const topPercent = ((h - START_HOUR) / totalHours) * 100;
+                    const halfPercent = ((h - START_HOUR + 0.5) / totalHours) * 100;
+                    gridHtml += `
+                        <div class="absolute inset-x-0 border-t border-slate-100 pointer-events-none" style="top: ${topPercent}%"></div>
+                        <div class="absolute inset-x-0 border-t border-dashed border-slate-100/70 pointer-events-none" style="top: ${halfPercent}%"></div>
+                    `;
+                }
+
+                const stationBookings = dayBookings.filter(b => b.station === s);
+                let cardsHtml = '';
+
+                const stationColors = {
+                    1: 'bg-rose-50 border-rose-300 text-rose-950 hover:bg-rose-100/90',
+                    2: 'bg-indigo-50 border-indigo-300 text-indigo-950 hover:bg-indigo-100/90',
+                    3: 'bg-amber-50 border-amber-300 text-amber-950 hover:bg-amber-100/90'
+                };
+
+                for (const b of stationBookings) {
+                    const startMin = timeToMinutes(b.startTime);
+                    const duration = Number(b.duration);
+                    const endTimeStr = minutesToTime(startMin + duration);
+                    const topPercent = ((startMin - START_HOUR * 60) / totalMinutes) * 100;
+                    const heightPercent = (duration / totalMinutes) * 100;
+                    const isDone = b.status === 'done';
+
+                    const colorClass = isDone
+                        ? 'bg-emerald-50/90 border-emerald-300 text-emerald-950 opacity-80'
+                        : stationColors[s];
+
+                    cardsHtml += `
+                        <div onclick="openEditModal('${b.id}', event)"
+                            style="top: ${topPercent}%; height: calc(${heightPercent}% - 2px);"
+                            class="absolute inset-x-1.5 rounded-xl border-l-4 p-2 shadow-sm cursor-pointer transition overflow-hidden flex flex-col justify-between ${colorClass}">
+                            <div class="flex items-start justify-between gap-1">
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-bold leading-tight truncate ${isDone ? 'line-through' : ''}">
+                                        ${b.startTime} - ${endTimeStr} • ${escapeHtml(b.name)}
+                                    </div>
+                                    <div class="text-[10px] opacity-80 truncate mt-0.5">
+                                        ${escapeHtml(b.phone)} ${b.note ? '• ' + escapeHtml(b.note) : ''}
+                                    </div>
+                                </div>
+                                <button type="button" onclick="toggleBookingStatus('${b.id}', event)"
+                                    title="${isDone ? 'Đánh dấu chưa xong' : 'Đánh dấu hoàn thành'}"
+                                    class="shrink-0 p-1 rounded-lg bg-white/70 hover:bg-white text-slate-700 transition">
+                                    <i data-lucide="${isDone ? 'rotate-ccw' : 'check'}" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                col.innerHTML = gridHtml + cardsHtml;
+            }
+        }
+
+        function renderListView(dayBookings) {
+            const container = document.getElementById('listContainer');
+            if (!container) return;
+
+            const search = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+            const filtered = dayBookings.filter(b =>
+                b.name.toLowerCase().includes(search) ||
+                b.phone.toLowerCase().includes(search) ||
+                (b.note && b.note.toLowerCase().includes(search))
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i data-lucide="calendar-off" class="w-10 h-10 mx-auto mb-2 opacity-50"></i>
+                        <p class="text-sm font-medium">Chưa có lịch hẹn nào trong ngày này</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(b => {
+                const startMin = timeToMinutes(b.startTime);
+                const endTimeStr = minutesToTime(startMin + Number(b.duration));
+                const isDone = b.status === 'done';
+
+                return `
+                    <div onclick="openEditModal('${b.id}', event)"
+                        class="p-3.5 rounded-xl border border-slate-200 hover:border-rose-300 bg-white shadow-sm transition cursor-pointer flex items-center justify-between gap-3 ${isDone ? 'opacity-65 bg-slate-50' : ''}">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold text-xs text-center shrink-0">
+                                <div>${b.startTime}</div>
+                                <div class="text-[10px] font-normal text-rose-500">${endTimeStr}</div>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-sm text-slate-900 truncate ${isDone ? 'line-through' : ''}">${escapeHtml(b.name)}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">Giường ${b.station}</span>
+                                </div>
+                                <div class="text-xs text-slate-500 truncate mt-0.5">
+                                    ${escapeHtml(b.phone)} ${b.note ? '• ' + escapeHtml(b.note) : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="toggleBookingStatus('${b.id}', event)"
+                                class="p-2 rounded-lg border ${isDone ? 'bg-emerald-50 border-emerald-200 text-emerald-600' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-emerald-50 hover:text-emerald-600'} transition">
+                                <i data-lucide="check" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="deleteBooking('${b.id}', event)"
+                                class="p-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // ĐIỀU HƯỚNG NGÀY, MODAL & CHẾ ĐỘ XEM
+        // ==========================================
+        function updateDateBadge() {
+            const badge = document.getElementById('todayBadge');
+            if (!badge) return;
+            if (currentDate === getTodayStr()) {
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function changeDate(delta) {
+            const d = new Date(currentDate + 'T00:00:00');
+            d.setDate(d.getDate() + delta);
+            const offset = d.getTimezoneOffset() * 60000;
+            currentDate = new Date(d.getTime() - offset).toISOString().split('T')[0];
+            document.getElementById('datePicker').value = currentDate;
+            updateDateBadge();
+            renderAll();
+            updateAvailabilityPreview('desktop');
+        }
+
+        function handleDateChange(val) {
+            if (!val) return;
+            currentDate = val;
+            updateDateBadge();
+            renderAll();
+            updateAvailabilityPreview('desktop');
+        }
+
+        function goToToday() {
+            currentDate = getTodayStr();
+            document.getElementById('datePicker').value = currentDate;
+            updateDateBadge();
+            renderAll();
+            updateAvailabilityPreview('desktop');
+        }
+
+        function switchView(view) {
+            const timelineView = document.getElementById('timelineView');
+            const listView = document.getElementById('listView');
+            const btnTimeline = document.getElementById('btnViewTimeline');
+            const btnList = document.getElementById('btnViewList');
+
+            if (view === 'timeline') {
+                timelineView.classList.remove('hidden');
+                listView.classList.add('hidden');
+                btnTimeline.className = 'flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1.5';
+                btnList.className = 'flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+            } else {
+                timelineView.classList.add('hidden');
+                listView.classList.remove('hidden');
+                btnList.className = 'flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1.5';
+                btnTimeline.className = 'flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+            }
+        }
+
+        function handleTimelineClick(e, station) {
+            if (e.target !== e.currentTarget) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const clickY = e.clientY - rect.top;
+            const ratio = Math.max(0, Math.min(1, clickY / rect.height));
+            const totalMinutes = (END_HOUR - START_HOUR) * 60;
+            const rawMinutes = START_HOUR * 60 + ratio * totalMinutes;
+            const snappedMinutes = Math.floor(rawMinutes / 15) * 15;
+            const clampedMinutes = Math.min((END_HOUR - 1) * 60, Math.max(START_HOUR * 60, snappedMinutes));
+
+            openBookingModal(minutesToTime(clampedMinutes), String(station));
+        }
+
+        function openBookingModal(defaultTime = '09:00', defaultStation = 'auto') {
+            const modalTitle = document.getElementById('modalTitle');
+            const editIdModal = document.getElementById('editIdModal');
+            const modalForm = document.getElementById('modalBookingForm');
+            const quickParseModal = document.getElementById('quickParseModal');
+            const startTimeModal = document.getElementById('startTimeModal');
+            const durationModal = document.getElementById('durationModal');
+            const stationModal = document.getElementById('stationModal');
+            const btnDeleteModal = document.getElementById('btnDeleteModal');
+            const bookingModal = document.getElementById('bookingModal');
+
+            if (modalTitle) modalTitle.textContent = 'Thêm Lịch Hẹn Mới';
+            if (editIdModal) editIdModal.value = '';
+            if (modalForm) modalForm.reset();
+            if (quickParseModal) quickParseModal.value = '';
+            if (startTimeModal) startTimeModal.value = defaultTime;
+            if (durationModal) durationModal.value = '60';
+            if (stationModal) stationModal.value = defaultStation;
+            if (btnDeleteModal) btnDeleteModal.classList.add('hidden');
+
+            updateAvailabilityPreview('modal');
+            if (bookingModal) bookingModal.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function openEditModal(id, e) {
+            if (e) e.stopPropagation();
+            const b = bookings.find(item => item.id === id);
+            if (!b) return;
+
+            const setVal = (elId, val) => {
+                const el = document.getElementById(elId);
+                if (el) el.value = val;
+            };
+
+            const modalTitle = document.getElementById('modalTitle');
+            if (modalTitle) modalTitle.textContent = 'Chỉnh Sửa Lịch Hẹn';
+            setVal('editIdModal', b.id);
+            setVal('quickParseModal', '');
+            setVal('phoneModal', b.phone);
+            setVal('nameModal', b.name);
+            setVal('startTimeModal', b.startTime);
+            setVal('durationModal', String(b.duration));
+            setVal('stationModal', String(b.station));
+            setVal('noteModal', b.note || '');
+
+            const btnDeleteModal = document.getElementById('btnDeleteModal');
+            if (btnDeleteModal) btnDeleteModal.classList.remove('hidden');
+
+            updateAvailabilityPreview('modal');
+            const bookingModal = document.getElementById('bookingModal');
+            if (bookingModal) bookingModal.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeBookingModal() {
+            document.getElementById('bookingModal').classList.add('hidden');
+        }
+
+        // Nạp dữ liệu mẫu minh họa tình huống 9:00 và 9:30 đan xen nhau
+        async function loadDemoData() {
+            const existingToday = bookings.filter(b => b.date === currentDate);
+            for (const item of existingToday) {
+                await persistDeleteBooking(item.id);
+            }
+
+            const samples = [
+                { phone: '0901234567', name: 'Chị Lan', startTime: '09:00', duration: 60, station: 1, note: 'Mi Classic tự nhiên, size 10-11' },
+                { phone: '0912345678', name: 'Bé Vy', startTime: '09:30', duration: 60, station: 2, note: 'Mi Katun thiết kế, cong C' },
+                { phone: '0988777666', name: 'Chị Thảo', startTime: '09:30', duration: 90, station: 3, note: 'Tháo mi cũ + Nối Volume 4D' },
+                { phone: '0933444555', name: 'Mai Anh', startTime: '10:00', duration: 60, station: 1, note: 'Nối tiếp Giường 1 ngay khi Chị Lan xong!' },
+                { phone: '0977888999', name: 'Hương Giang', startTime: '14:00', duration: 45, station: 1, note: 'Dặm lại mi sau 2 tuần' }
+            ];
+
+            for (let idx = 0; idx < samples.length; idx++) {
+                await persistCreateBooking({
+                    id: `demo_${Date.now()}_${idx}`,
+                    date: currentDate,
+                    ...samples[idx],
+                    status: 'pending',
+                    createdAt: Date.now()
+                });
+            }
+
+            updateAvailabilityPreview('desktop');
+            showToast('Đã nạp lịch mẫu thành công!', 'success');
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-emerald-600 text-white shadow-emerald-200',
+                error: 'bg-rose-600 text-white shadow-rose-200',
+                info: 'bg-slate-800 text-white shadow-slate-300'
+            };
+
+            const icons = {
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-0 ${styles[type]}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0"></i>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Gắn các hàm gọi từ thuộc tính HTML inline (onclick/oninput/onchange/onsubmit) vào window
+        Object.assign(window, {
+            changeDate,
+            handleDateChange,
+            goToToday,
+            openBookingModal,
+            closeBookingModal,
+            openEditModal,
+            parseQuickInput,
+            updateAvailabilityPreview,
+            handleFormSubmit,
+            toggleBookingStatus,
+            deleteBooking,
+            deleteCurrentEditing,
+            loadDemoData,
+            switchView,
+            handleTimelineClick,
+            openFirebaseModal,
+            closeFirebaseModal,
+            handleSaveFirebaseConfig,
+            disconnectFirebase,
+            syncLocalToFirebase
+        });
+    </script>
+</body>
+</html>
