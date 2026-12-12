@@ -75,13 +75,13 @@
 
             <!-- Khu vực nút hành động bên phải -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 order-2 sm:order-3">
-                <!-- Trạng thái kết nối Firebase -->
-                <div id="firebaseStatusIndicator" title="Trạng thái đồng bộ Firebase"
-                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-[11px] sm:text-xs font-semibold">
+                <!-- Trạng thái kết nối Firebase (Click để xem chi tiết / đẩy dữ liệu máy lên Cloud) -->
+                <button type="button" id="firebaseStatusIndicator" onclick="openFirebaseModal()" title="Trạng thái đồng bộ Firebase (plan-6db49)"
+                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] sm:text-xs font-semibold transition cursor-pointer">
                     <span id="firebaseStatusDot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
                     <i data-lucide="database" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
                     <span id="firebaseStatusText" class="max-w-[76px] sm:max-w-none truncate">Đang kết nối...</span>
-                </div>
+                </button>
 
                 <!-- Nút thêm lịch nhanh trên Tablet/Mobile -->
                 <button type="button" onclick="openBookingModal()"
@@ -497,6 +497,18 @@
         const STORAGE_KEY = 'lash_studio_bookings_v1';
         const FB_CONFIG_STORAGE_KEY = 'lash_studio_firebase_config_v1';
 
+        // Cấu hình Firebase mặc định của dự án plan-6db49
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBrW_MvJVfLXv8zQY9jfCOa_egRZRmIW5A",
+            authDomain: "plan-6db49.firebaseapp.com",
+            projectId: "plan-6db49",
+            storageBucket: "plan-6db49.firebasestorage.app",
+            messagingSenderId: "815618976554",
+            appId: "1:815618976554:web:8213ea84027b9c9ffb8c53",
+            measurementId: "G-PSPN9BHY5Q"
+        };
+        const DEFAULT_FIREBASE_CONFIG_TEXT = `const firebaseConfig = ${JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2)};`;
+
         let currentDate = getTodayStr();
         let bookings = loadBookingsFromStorage();
 
@@ -679,32 +691,53 @@
         function restoreSavedFirebaseConnection() {
             try {
                 const saved = localStorage.getItem(FB_CONFIG_STORAGE_KEY);
-                if (!saved) return;
-                const { dbType, raw } = JSON.parse(saved);
-                if (raw) {
-                    const configObj = parseUserFirebaseConfig(raw);
-                    document.getElementById('firebaseConfigInput').value = raw;
-                    document.getElementById('firebaseDbType').value = dbType || 'firestore';
-                    connectToFirebase(configObj, dbType || 'firestore', raw, true);
+                if (saved) {
+                    const { dbType, raw } = JSON.parse(saved);
+                    if (raw) {
+                        const configObj = parseUserFirebaseConfig(raw);
+                        document.getElementById('firebaseConfigInput').value = raw;
+                        document.getElementById('firebaseDbType').value = dbType || 'firestore';
+                        connectToFirebase(configObj, dbType || 'firestore', raw, true);
+                        return;
+                    }
                 }
             } catch (err) {
-                console.warn('Không thể tự động khôi phục Firebase config:', err);
+                console.warn('Không thể tự động khôi phục Firebase config đã lưu:', err);
             }
+
+            // Tự động kết nối trực tiếp vào dự án plan-6db49 nếu chưa có cấu hình tùy chỉnh nào khác
+            const configInput = document.getElementById('firebaseConfigInput');
+            const dbTypeSelect = document.getElementById('firebaseDbType');
+            if (configInput) configInput.value = DEFAULT_FIREBASE_CONFIG_TEXT;
+            if (dbTypeSelect) dbTypeSelect.value = 'firestore';
+            connectToFirebase(DEFAULT_FIREBASE_CONFIG, 'firestore', DEFAULT_FIREBASE_CONFIG_TEXT, true);
         }
 
         function updateFirebaseUIStatus(isConnected, customLabel = '') {
             const dot = document.getElementById('firebaseStatusDot');
             const text = document.getElementById('firebaseStatusText');
             const indicator = document.getElementById('firebaseStatusIndicator');
+            const banner = document.getElementById('firebaseModalBanner');
+            const bannerText = document.getElementById('firebaseModalBannerText');
+            const btnDisconnect = document.getElementById('btnDisconnectFirebase');
+            const btnPushLocal = document.getElementById('btnPushLocal');
 
             if (isConnected) {
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0';
-                if (text) text.textContent = 'Firebase Live';
-                if (indicator) indicator.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-[11px] sm:text-xs font-semibold';
+                if (text) text.textContent = 'Live';
+                if (indicator) indicator.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] sm:text-xs font-semibold transition cursor-pointer';
+                if (banner) banner.className = 'my-3.5 p-3 rounded-xl border bg-emerald-50 border-emerald-200 text-xs text-emerald-800 flex items-center justify-between gap-2';
+                if (bannerText) bannerText.textContent = `Đang đồng bộ thời gian thực với Firebase (${fbState.app?.options?.projectId || 'plan-6db49'}).`;
+                if (btnDisconnect) btnDisconnect.classList.remove('hidden');
+                if (btnPushLocal) btnPushLocal.classList.remove('hidden');
             } else {
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
-                if (text) text.textContent = customLabel || 'Mất kết nối';
-                if (indicator) indicator.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-[11px] sm:text-xs font-semibold';
+                if (text) text.textContent = customLabel || 'Chưa kết nối';
+                if (indicator) indicator.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] sm:text-xs font-semibold transition cursor-pointer';
+                if (banner) banner.className = 'my-3.5 p-3 rounded-xl border bg-slate-50 border-slate-200 text-xs text-slate-700 flex items-center justify-between gap-2';
+                if (bannerText) bannerText.textContent = 'Đang chạy chế độ lưu cục bộ (chưa kết nối Firebase).';
+                if (btnDisconnect) btnDisconnect.classList.add('hidden');
+                if (btnPushLocal) btnPushLocal.classList.add('hidden');
             }
         }
 
