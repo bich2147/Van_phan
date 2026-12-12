@@ -178,14 +178,6 @@
                         <span>Lưu Lịch Hẹn</span>
                     </button>
                 </form>
-
-                <!-- Nút dữ liệu mẫu để test nhanh -->
-                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                    <span>Thử nghiệm xếp chéo giờ:</span>
-                    <button type="button" onclick="loadDemoData()" class="text-indigo-600 hover:text-indigo-800 font-medium underline">
-                        Nạp lịch mẫu (9h & 9h30)
-                    </button>
-                </div>
             </div>
         </aside>
 
@@ -228,9 +220,6 @@
             <div id="timelineView" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-3 sm:px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-500">
                     <span class="truncate">Chạm ô trống để thêm • Vuốt ngang xem 3 giường</span>
-                    <button type="button" onclick="loadDemoData()" class="lg:hidden shrink-0 text-indigo-600 font-semibold underline">
-                        Nạp mẫu
-                    </button>
                 </div>
 
                 <div class="overflow-x-auto relative">
@@ -297,7 +286,7 @@
 
     <!-- Modal Thêm / Chỉnh Sửa Lịch Hẹn (Dạng Bottom-Sheet trên Mobile, Dialog giữa màn hình trên Desktop) -->
     <div id="bookingModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-4 sm:p-5 animate-in fade-in zoom-in-95 duration-150">
+        <div class="bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 shadow-2xl w-full max-w-full sm:max-w-md max-h-[90dvh] overflow-y-auto overflow-x-hidden p-4 sm:p-5 pb-6 animate-in fade-in zoom-in-95 duration-150">
             <!-- Thanh kéo trực quan trên Mobile -->
             <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden"></div>
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -314,36 +303,36 @@
                 </label>
                 <input type="text" id="quickParseModal" oninput="parseQuickInput(this.value, 'modal')"
                     placeholder="VD: 0901234567 - Chị Lan - Mi Classic"
-                    class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
+                    class="w-full px-3 py-2 text-base sm:text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
             </div>
 
             <form id="modalBookingForm" onsubmit="handleFormSubmit(event, 'modal')" class="space-y-3.5">
                 <input type="hidden" id="editIdModal" value="">
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
+                    <div class="min-w-0">
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Số điện thoại *</label>
                         <input type="tel" id="phoneModal" required placeholder="090..."
-                            class="w-full px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
+                            class="w-full min-w-0 px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Tên khách hàng *</label>
                         <input type="text" id="nameModal" required placeholder="Tên khách..."
-                            class="w-full px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
+                            class="w-full min-w-0 px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="min-w-0">
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Giờ đến *</label>
                         <input type="time" id="startTimeModal" value="09:00" step="900" required
                             onchange="updateAvailabilityPreview('modal')"
-                            class="w-full px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500">
+                            class="w-full min-w-0 max-w-full appearance-none px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white">
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Thời lượng làm</label>
                         <select id="durationModal" onchange="updateAvailabilityPreview('modal')"
-                            class="w-full px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white">
+                            class="w-full min-w-0 max-w-full px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white">
                             <option value="30">30 phút (Dặm nhanh)</option>
                             <option value="45">45 phút</option>
                             <option value="60" selected>60 phút (1 tiếng)</option>
@@ -1437,35 +1426,6 @@
             document.getElementById('bookingModal').classList.add('hidden');
         }
 
-        // Nạp dữ liệu mẫu minh họa tình huống 9:00 và 9:30 đan xen nhau
-        async function loadDemoData() {
-            const existingToday = bookings.filter(b => b.date === currentDate);
-            for (const item of existingToday) {
-                await persistDeleteBooking(item.id);
-            }
-
-            const samples = [
-                { phone: '0901234567', name: 'Chị Lan', startTime: '09:00', duration: 60, station: 1, note: 'Mi Classic tự nhiên, size 10-11' },
-                { phone: '0912345678', name: 'Bé Vy', startTime: '09:30', duration: 60, station: 2, note: 'Mi Katun thiết kế, cong C' },
-                { phone: '0988777666', name: 'Chị Thảo', startTime: '09:30', duration: 90, station: 3, note: 'Tháo mi cũ + Nối Volume 4D' },
-                { phone: '0933444555', name: 'Mai Anh', startTime: '10:00', duration: 60, station: 1, note: 'Nối tiếp Giường 1 ngay khi Chị Lan xong!' },
-                { phone: '0977888999', name: 'Hương Giang', startTime: '14:00', duration: 45, station: 1, note: 'Dặm lại mi sau 2 tuần' }
-            ];
-
-            for (let idx = 0; idx < samples.length; idx++) {
-                await persistCreateBooking({
-                    id: `demo_${Date.now()}_${idx}`,
-                    date: currentDate,
-                    ...samples[idx],
-                    status: 'pending',
-                    createdAt: Date.now()
-                });
-            }
-
-            updateAvailabilityPreview('desktop');
-            showToast('Đã nạp lịch mẫu thành công!', 'success');
-        }
-
         function escapeHtml(str) {
             if (!str) return '';
             return str.replace(/[&<>"']/g, m => ({
@@ -1519,7 +1479,6 @@
             toggleBookingStatus,
             deleteBooking,
             deleteCurrentEditing,
-            loadDemoData,
             switchView,
             handleTimelineClick,
             openFirebaseModal,
